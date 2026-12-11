@@ -1,0 +1,16 @@
+# Security and Responsible-AI Note — Failure to Action Agent
+
+## 1. Data Handling & Credential Hygiene
+- **Authentication & Password Storage:** Passwords are salted and hashed with **bcrypt** ([database.py](file:///d:/Failure_To_Action-Agent/backend/database.py#L16-L24)). Sessions issue HMAC-SHA256 tokens signed with `AUTH_SECRET` and a 7-day expiry ([auth.py](file:///d:/Failure_To_Action-Agent/backend/auth.py#L14-L60)).
+- **Data Minimization & Local Storage:** Incident logs, Jira board state, email logs, and ChromaDB SOP vectors reside locally in `backend/failure_agent.db` and `backend/chroma_db`. API keys (`GEMINI_API_KEY`, `JIRA_API_TOKEN`, `SMTP_PASS`, `AUTH_SECRET`) are loaded from `backend/.env` and excluded from Git via `.gitignore`.
+- **RBAC Enforcement:** First registration establishes one `MANAGER`; all later signups default to `EMPLOYEE`. Backend manager endpoints enforce `require_manager` (`403 Forbidden` for developers), and Angular route guards (`authGuard`, `managerGuard`, `developerGuard`) block unauthenticated and cross-role access.
+
+## 2. AI Guardrails & Human-in-the-Loop Control
+- **Strict Risk-Tier Remediation Gate:** Only pre-approved `LOW` risk operational issues (`clear_cache`, `restart_service`) auto-remediate. Any `MEDIUM` or `HIGH` risk incident (e.g., database pool saturation, payment timeouts, or code bugs generating a GitHub PR reference) **never** auto-executes: it must be triaged by the Manager, assigned to a Developer, and explicitly **Approved** (`POST /api/approve-action/{incident_id}`) or **Rejected for manual resolution** (`POST /api/manual-resolve/{incident_id}`).
+- **SOP-Constrained Grounding:** The system prompt constrains Gemini to `Using ONLY the SOP, return JSON...` with a 6-second timeout.
+- **Fail-Safe Deterministic Fallback:** If Gemini times out, fails, or outputs malformed/non-JSON text, `_run_agent_pipeline()` falls back to `_fallback_diagnosis()` so operational workflows do not crash or hallucinate unvalidated tool calls.
+
+## 3. How We Tried to Break Our Own System (Red-Team / Fault Tests)
+We implemented explicit negative tests in [test_auth.py](file:///d:/Failure_To_Action-Agent/backend/tests/test_auth.py) and [test_main_ai_and_api.py](file:///d:/Failure_To_Action-Agent/backend/tests/test_main_ai_and_api.py) to break auth boundaries and the LLM parser:
+1. **Token Tampering & Privilege Escalation Attempt:** Mutated JWT payload/signature bytes, tested expired timestamps, and called manager-only endpoints (`POST /api/simulate-failure`, `POST /api/jira-tickets/{id}/assign`) using an `EMPLOYEE` bearer token and unauthenticated `/manager` navigation in Chrome. **Result:** All tampered/expired tokens failed signature checks (`401 Unauthorized`), employee escalation calls returned `403 Forbidden`, and unauthenticated UI routes redirected to `/login`.
+2. **Adversarial / Malformed LLM Output Injection:** Injected empty responses, raw non-JSON prose, markdown-fenced payloads, oversized stack traces (5,000+ chars), and runtime LLM exceptions into `_run_agent_pipeline()`. **Result:** All 5 failure/malformation cases recovered gracefully via `_fallback_diagnosis()` with valid severity routing and zero unhandled exceptions.
