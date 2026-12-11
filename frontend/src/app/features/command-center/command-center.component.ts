@@ -23,6 +23,8 @@ import {
 import { AgentService } from '../../core/services/agent.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardStateService } from '../../core/services/dashboard-state.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { CollapsiblePanelComponent } from '../../shared/components/collapsible-panel/collapsible-panel.component';
 import { ActionCenterComponent } from './components/action-center/action-center.component';
 import { AgentBrainComponent } from './components/agent-brain/agent-brain.component';
 import { IncidentSimulatorComponent } from './components/incident-simulator/incident-simulator.component';
@@ -37,6 +39,7 @@ import { KpiHeaderComponent } from './components/kpi-header/kpi-header.component
     ButtonModule,
     SelectModule,
     TagModule,
+    CollapsiblePanelComponent,
     KpiHeaderComponent,
     IncidentSimulatorComponent,
     AgentBrainComponent,
@@ -49,6 +52,7 @@ export class CommandCenterComponent implements OnInit {
   private readonly agentService = inject(AgentService);
   private readonly authService = inject(AuthService);
   private readonly dashboardState = inject(DashboardStateService);
+  private readonly notifications = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -141,11 +145,21 @@ export class CommandCenterComponent implements OnInit {
         next: (incident) => {
           this.incidents = [incident, ...this.incidents];
           this.selectedIncident = incident;
+          const outcome = incident.jira_ticket
+            ? `Jira ${incident.jira_ticket.ticket_id} raised for assignment.`
+            : 'Auto-resolved immediately by the agent.';
+          this.notifications.showSuccess(
+            `Error Simulated (${incident.diagnosis.risk_level} Risk)`,
+            `${incident.service}: ${outcome}`
+          );
           this.loadDashboard(false);
         },
-        error: () => {
-          this.errorMessage =
-            'Failed to simulate incident. Check backend server logs for details.';
+        error: (err) => {
+          const msg =
+            err?.error?.detail ||
+            `Failed to simulate ${scenario}. Check backend server logs for details.`;
+          this.errorMessage = msg;
+          this.notifications.showError('Simulation Failed', msg);
         },
       });
   }
@@ -161,10 +175,19 @@ export class CommandCenterComponent implements OnInit {
         next: (incident) => {
           this.incidents = [incident, ...this.incidents];
           this.selectedIncident = incident;
+          const outcome = incident.jira_ticket
+            ? `Jira ${incident.jira_ticket.ticket_id} raised.`
+            : 'Auto-resolved by agent.';
+          this.notifications.showSuccess(
+            `Terminal Error Tracked (${incident.diagnosis.risk_level} Risk)`,
+            `${incident.service}: ${outcome}`
+          );
           this.loadDashboard(false);
         },
-        error: () => {
-          this.errorMessage = 'Failed to ingest terminal error log.';
+        error: (err) => {
+          const msg = err?.error?.detail || 'Failed to ingest terminal error log.';
+          this.errorMessage = msg;
+          this.notifications.showError('Terminal Ingest Failed', msg);
         },
       });
   }
@@ -201,10 +224,18 @@ export class CommandCenterComponent implements OnInit {
       .subscribe({
         next: (updatedIncident) => {
           this.replaceIncident(updatedIncident);
+          this.notifications.showSuccess(
+            event.approved ? 'Resolution Approved' : 'Marked for Manual Fix',
+            updatedIncident.action_result
+          );
           this.loadDashboard(false);
         },
         error: () => {
           this.errorMessage = 'Failed to submit approval decision to backend.';
+          this.notifications.showError(
+            'Action Failed',
+            this.errorMessage
+          );
         },
       });
   }
@@ -219,10 +250,15 @@ export class CommandCenterComponent implements OnInit {
       .subscribe({
         next: (updatedIncident) => {
           this.replaceIncident(updatedIncident);
+          this.notifications.showSuccess(
+            'Incident Resolved',
+            updatedIncident.action_result
+          );
           this.loadDashboard(false);
         },
         error: () => {
           this.errorMessage = 'Failed to mark incident as manually resolved.';
+          this.notifications.showError('Resolve Failed', this.errorMessage);
         },
       });
   }
@@ -239,10 +275,15 @@ export class CommandCenterComponent implements OnInit {
           this.replaceIncident(updatedIncident);
           this.selectedIncident = updatedIncident;
           this.ticketAssignSelection[event.ticketId] = event.employeeId;
+          this.notifications.showSuccess(
+            `Jira ${event.ticketId} Assigned`,
+            `Assigned to ${updatedIncident.assigned_developer} and email notification sent.`
+          );
           this.loadDashboard(false);
         },
         error: () => {
           this.errorMessage = 'Failed to assign Jira ticket to developer.';
+          this.notifications.showError('Assignment Failed', this.errorMessage);
         },
       });
   }

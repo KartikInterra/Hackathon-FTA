@@ -1,38 +1,36 @@
 <div class="min-h-screen bg-[#090d16] text-slate-100">
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-5 p-4 sm:p-6">
-    <!-- Developer Header -->
-    <header class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl backdrop-blur">
-      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex items-center gap-3">
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/30">
-            <i class="pi pi-code text-xl"></i>
-          </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <h1 class="text-xl font-bold tracking-tight text-slate-100">
-                Developer Jira &amp; Remediation Workspace
-              </h1>
-              <p-tag value="DEVELOPER" severity="info" />
-              @if (pendingApprovalCount > 0) {
-                <p-tag
-                  [value]="pendingApprovalCount + ' Approval Request(s)'"
-                  severity="warn"
-                  icon="pi pi-bell"
-                />
-              }
-            </div>
-            <p class="mt-0.5 text-xs text-slate-400">
-              Auto-synced Jira tickets assigned to you · Review Agent Email diagnosis · Approve AI fix or Solve manually
-            </p>
-          </div>
-        </div>
+  <div class="mx-auto flex max-w-[1600px] flex-col gap-4 p-4 sm:p-5">
+    <!-- Developer Header with Brand Logo -->
+    <header class="rounded-2xl border border-slate-700/50 bg-slate-900/75 p-4 shadow-xl backdrop-blur sm:p-5">
+      <div class="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <app-brand-logo
+          subtitle="Developer Jira &amp; Remediation Workspace"
+          badgeText="Developer Mode"
+        />
 
         <div class="flex flex-wrap items-center gap-2.5">
+          @if (newAssignedCount > 0) {
+            <p-tag
+              [value]="newAssignedCount + ' New Ticket(s)'"
+              severity="danger"
+              icon="pi pi-bell"
+            />
+          }
+
+          @if (pendingApprovalCount > 0) {
+            <p-tag
+              [value]="pendingApprovalCount + ' Approval Request(s)'"
+              severity="warn"
+              icon="pi pi-exclamation-circle"
+            />
+          }
+
           @if (currentUser) {
-            <div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-1.5 text-xs">
+            <div class="flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-950/70 px-3 py-1.5 text-xs">
               <i class="pi pi-user text-slate-400"></i>
               <span class="font-semibold text-slate-100">{{ currentUser.full_name }}</span>
-              <span class="text-slate-400">({{ currentUser.email }})</span>
+              <span class="hidden text-slate-400 sm:inline">({{ currentUser.email }})</span>
+              <p-tag value="DEVELOPER" severity="info" />
             </div>
           }
 
@@ -63,7 +61,7 @@
       </div>
 
       @if (terminalSnapshot) {
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-black/40 px-4 py-2 font-mono text-xs text-slate-300">
+        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700/50 bg-black/40 px-4 py-2 font-mono text-xs text-slate-300">
           <div class="flex flex-wrap items-center gap-4">
             <span class="text-sky-300">
               <i class="pi pi-ticket mr-1.5"></i>
@@ -83,7 +81,7 @@
     </header>
 
     @if (errorMessage) {
-      <div class="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-sm text-rose-200">
         <span>{{ errorMessage }}</span>
         <button type="button" class="text-xs hover:underline" (click)="errorMessage = null">
           Dismiss
@@ -91,46 +89,42 @@
       </div>
     }
 
-    <!-- 3-Column Developer Workspace -->
-    <main class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <!-- 3-Column Developer Workspace (items-start eliminates unused vertical whitespace) -->
+    <main class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
       <!-- Left: My Assigned Jira Tickets + Email Inbox -->
-      <div class="flex flex-col gap-5 lg:col-span-4">
-        <section class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl">
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-base font-semibold text-slate-100">
-              <i class="pi pi-ticket mr-2 text-indigo-400"></i>
-              My Assigned Jira Tickets
-            </h2>
-            <span class="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-              {{ incidents.length }}
-            </span>
-          </div>
-
+      <div class="flex flex-col gap-4 lg:col-span-4">
+        <app-collapsible-panel
+          title="My Assigned Jira Tickets"
+          icon="pi pi-ticket"
+          [badgeText]="incidents.length + ' assigned'"
+          tone="lavender"
+        >
           <input
             type="text"
             pInputText
             [(ngModel)]="searchQuery"
             placeholder="Filter my Jira ID, service, or error..."
-            class="mb-3 w-full"
+            class="mb-2.5 w-full"
           />
 
-          <div class="flex max-h-[300px] flex-col gap-2.5 overflow-y-auto pr-1">
+          <div class="flex max-h-[340px] flex-col gap-2 overflow-y-auto pr-1">
             @for (inc of filteredIncidents; track inc.id) {
               <button
                 type="button"
                 (click)="onSelectIncident(inc)"
-                class="w-full rounded-xl border p-3.5 text-left transition"
-                [ngClass]="
-                  selectedIncident?.id === inc.id
-                    ? 'border-sky-500/70 bg-sky-950/30 ring-1 ring-sky-500/40'
-                    : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
-                "
+                [class]="getTicketCardClasses(inc)"
               >
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     @if (inc.jira_ticket) {
                       <span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs font-bold text-indigo-300">
                         {{ inc.jira_ticket.ticket_id }}
+                      </span>
+                    }
+                    @if (isNewAssignedTicket(inc)) {
+                      <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/40">
+                        <span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>
+                        New
                       </span>
                     }
                     <span class="text-sm font-semibold text-slate-100">{{ inc.service }}</span>
@@ -138,11 +132,11 @@
                   <span class="font-mono text-xs text-slate-500">{{ inc.timestamp }}</span>
                 </div>
 
-                <p class="mt-1.5 line-clamp-2 font-mono text-xs text-slate-300">
+                <p class="mt-1 line-clamp-2 font-mono text-xs text-slate-300">
                   {{ inc.error_log }}
                 </p>
 
-                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                <div class="mt-2 flex flex-wrap gap-1.5">
                   <p-tag
                     [value]="(inc.diagnosis.risk_level || 'MEDIUM') + ' RISK'"
                     [severity]="getRiskSeverity(inc.diagnosis.risk_level)"
@@ -154,28 +148,23 @@
                 </div>
               </button>
             } @empty {
-              <div class="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">
+              <div class="rounded-xl border border-dashed border-indigo-300/20 p-5 text-center text-xs text-slate-400">
                 No Jira tickets assigned to you yet. When your Manager assigns a Medium or High severity ticket, it will appear here automatically.
               </div>
             }
           </div>
-        </section>
+        </app-collapsible-panel>
 
-        <!-- Email Inbox -->
-        <section class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl">
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-base font-semibold text-slate-100">
-              <i class="pi pi-envelope mr-2 text-emerald-400"></i>
-              My Email Notifications
-            </h2>
-            <span class="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-              {{ emails.length }}
-            </span>
-          </div>
-
-          <div class="flex max-h-[260px] flex-col gap-2.5 overflow-y-auto pr-1">
+        <!-- Email Inbox (Warm Neutral) -->
+        <app-collapsible-panel
+          title="My Email Notifications"
+          icon="pi pi-envelope"
+          [badgeText]="emails.length + ' emails'"
+          tone="neutral"
+        >
+          <div class="flex max-h-[280px] flex-col gap-2 overflow-y-auto pr-1">
             @for (mail of emails; track mail.id) {
-              <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs">
+              <div class="rounded-xl border border-stone-300/15 bg-slate-950/70 p-3 text-xs">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-semibold text-emerald-300">{{ mail.subject }}</span>
                   <span class="font-mono text-[10px] text-slate-500">{{ mail.sent_at }}</span>
@@ -183,18 +172,18 @@
                 <div class="mt-1 font-mono text-[10px] text-slate-400">
                   Mode: {{ mail.delivery_mode }}
                 </div>
-                <pre class="mt-2 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-300">{{ mail.body }}</pre>
+                <pre class="mt-1.5 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-300">{{ mail.body }}</pre>
               </div>
             } @empty {
-              <div class="rounded-xl border border-dashed border-slate-800 p-5 text-center text-xs text-slate-400">
+              <div class="rounded-xl border border-dashed border-stone-300/20 p-4 text-center text-xs text-slate-400">
                 No email notifications yet.
               </div>
             }
           </div>
-        </section>
+        </app-collapsible-panel>
       </div>
 
-      <!-- Middle: Agent Brain -->
+      <!-- Middle: Agent Brain (Light Teal) -->
       <div class="lg:col-span-4">
         <app-agent-brain
           [incident]="selectedIncident"
@@ -203,7 +192,7 @@
         />
       </div>
 
-      <!-- Right: Action Center (Approval Request for Medium/High Risk) -->
+      <!-- Right: Action Center (Soft Green) -->
       <div class="lg:col-span-4">
         <app-action-center
           [incident]="selectedIncident"

@@ -13,6 +13,7 @@ import {
   ScenarioType,
   TerminalIngestRequest,
 } from '../../../../core/models/incident.model';
+import { CollapsiblePanelComponent } from '../../../../shared/components/collapsible-panel/collapsible-panel.component';
 
 @Component({
   selector: 'app-incident-simulator',
@@ -26,6 +27,7 @@ import {
     IconFieldModule,
     InputIconModule,
     TagModule,
+    CollapsiblePanelComponent,
   ],
   templateUrl: './incident-simulator.component.html',
   styleUrl: './incident-simulator.component.css',

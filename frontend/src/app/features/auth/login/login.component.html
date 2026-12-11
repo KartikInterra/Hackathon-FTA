@@ -1,17 +1,20 @@
 <div class="flex min-h-screen items-center justify-center bg-[#090d16] px-4 py-10 text-slate-100">
   <div class="w-full max-w-sm space-y-6 rounded-2xl border border-slate-800/80 bg-slate-900/80 p-7 shadow-2xl backdrop-blur">
-    <div class="text-center">
-      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-        <i class="pi pi-shield text-2xl"></i>
-      </div>
-      <h1 class="mt-4 text-xl font-bold tracking-tight text-slate-100">
-        Failure-to-Action Agent
-      </h1>
-      <p class="mt-1 text-xs text-slate-400">Sign in to your workspace</p>
+    <div class="flex flex-col items-center gap-1.5 text-center">
+      <app-brand-logo [centered]="true" [compact]="true" />
+      <p class="mt-2 text-xs text-slate-400">Sign in to your workspace</p>
     </div>
+
+    @if (successMessage) {
+      <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-3.5 py-2.5 text-xs text-emerald-200">
+        <i class="pi pi-check-circle mr-1.5 text-emerald-400"></i>
+        {{ successMessage }}
+      </div>
+    }
 
     @if (errorMessage) {
       <div class="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-200">
+        <i class="pi pi-exclamation-circle mr-1.5 text-rose-400"></i>
         {{ errorMessage }}
       </div>
     }

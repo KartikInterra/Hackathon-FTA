@@ -41,10 +41,11 @@ export class AuthService {
       .pipe(tap((res) => this.persistSession(res)));
   }
 
+  /**
+   * Registers a new account without auto-logging in; user must explicitly sign in.
+   */
   signup(payload: SignupRequest): Observable<AuthResponse> {
-    return this.http
-      .post<AuthResponse>(`${this.apiUrl}/auth/signup`, payload)
-      .pipe(tap((res) => this.persistSession(res)));
+    return this.http.post<AuthResponse>(`${this.apiUrl}/auth/signup`, payload);
   }
 
   logout(): void {

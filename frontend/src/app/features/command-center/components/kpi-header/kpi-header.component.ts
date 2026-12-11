@@ -7,11 +7,12 @@ import {
   TerminalSnapshot,
   User,
 } from '../../../../core/models/incident.model';
+import { BrandLogoComponent } from '../../../../shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-kpi-header',
   standalone: true,
-  imports: [CommonModule, TagModule, ButtonModule],
+  imports: [CommonModule, TagModule, ButtonModule, BrandLogoComponent],
   templateUrl: './kpi-header.component.html',
   styleUrl: './kpi-header.component.css',
 })

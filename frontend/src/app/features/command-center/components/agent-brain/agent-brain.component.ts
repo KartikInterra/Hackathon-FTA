@@ -6,11 +6,12 @@ import {
   ChromaLogEntry,
   Incident,
 } from '../../../../core/models/incident.model';
+import { CollapsiblePanelComponent } from '../../../../shared/components/collapsible-panel/collapsible-panel.component';
 
 @Component({
   selector: 'app-agent-brain',
   standalone: true,
-  imports: [CommonModule, TagModule, ProgressSpinnerModule],
+  imports: [CommonModule, TagModule, ProgressSpinnerModule, CollapsiblePanelComponent],
   templateUrl: './agent-brain.component.html',
   styleUrl: './agent-brain.component.css',
 })

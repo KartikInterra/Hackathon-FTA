@@ -20,6 +20,7 @@ import {
   ReassignTicketEvent,
   User,
 } from '../../../../core/models/incident.model';
+import { CollapsiblePanelComponent } from '../../../../shared/components/collapsible-panel/collapsible-panel.component';
 
 @Component({
   selector: 'app-action-center',
@@ -32,6 +33,7 @@ import {
     InputTextModule,
     SelectModule,
     TagModule,
+    CollapsiblePanelComponent,
   ],
   templateUrl: './action-center.component.html',
   styleUrl: './action-center.component.css',

@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-[#090d16] text-slate-100">
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-5 p-4 sm:p-6">
-    <!-- Top KPI Header + Live Terminal Metrics -->
+  <div class="mx-auto flex max-w-[1600px] flex-col gap-4 p-4 sm:p-5">
+    <!-- Top KPI Header + Brand + Live Terminal Metrics -->
     <app-kpi-header
       [metrics]="metrics"
       [terminalSnapshot]="terminalSnapshot"
@@ -13,7 +13,7 @@
     />
 
     @if (errorMessage) {
-      <div class="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-sm text-rose-200">
         <div class="flex items-center gap-2.5">
           <i class="pi pi-exclamation-circle text-rose-400"></i>
           <span>{{ errorMessage }}</span>
@@ -29,136 +29,126 @@
     }
 
     <!-- Registered Developers + All Jira Tickets Tracker -->
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <!-- Registered Developers Directory -->
-      <section class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-4 shadow-xl lg:col-span-4">
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-users text-sky-400"></i>
-            <h2 class="text-sm font-semibold text-slate-100">
-              Registered Developers
-            </h2>
-          </div>
-          <span class="rounded bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
-            {{ employees.length }} total
-          </span>
-        </div>
-
-        @if (employees.length > 0) {
-          <div class="flex max-h-[240px] flex-col gap-2 overflow-y-auto pr-1">
-            @for (dev of employees; track dev.id) {
-              <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5">
-                <div class="min-w-0">
-                  <div class="truncate text-xs font-semibold text-slate-100">
-                    {{ dev.full_name }}
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <!-- Registered Developers Directory (Soft Blue) -->
+      <div class="lg:col-span-4">
+        <app-collapsible-panel
+          title="Registered Developers"
+          icon="pi pi-users"
+          [badgeText]="employees.length + ' total'"
+          tone="blue"
+        >
+          @if (employees.length > 0) {
+            <div class="flex max-h-[240px] flex-col gap-2 overflow-y-auto pr-1">
+              @for (dev of employees; track dev.id) {
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-sky-300/15 bg-slate-950/60 px-3 py-2">
+                  <div class="min-w-0">
+                    <div class="truncate text-xs font-semibold text-slate-100">
+                      {{ dev.full_name }}
+                    </div>
+                    <div class="truncate font-mono text-[11px] text-slate-400">
+                      {{ dev.email }}
+                    </div>
                   </div>
-                  <div class="truncate font-mono text-[11px] text-slate-400">
-                    {{ dev.email }}
-                  </div>
-                </div>
-                <div class="flex shrink-0 items-center gap-1.5">
-                  <span class="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] text-sky-300">
-                    {{ dev.open_tickets_count ?? 0 }} open
-                  </span>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="rounded-xl border border-dashed border-slate-800 p-4 text-xs text-slate-400">
-            No developers have signed up yet. Share the <code class="text-sky-300">/signup</code> page so developers can register.
-          </div>
-        }
-      </section>
-
-      <!-- Manager All-Jira-Tickets Tracker with Direct Developer Assignment -->
-      <section class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-4 shadow-xl lg:col-span-8">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <i class="pi pi-ticket text-indigo-400"></i>
-            <h2 class="text-sm font-semibold text-slate-100">
-              All Jira Tickets Tracker (Assign Developer &amp; Send Email)
-            </h2>
-          </div>
-          <span class="rounded bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
-            {{ jiraTickets.length }} tickets
-          </span>
-        </div>
-
-        @if (jiraTickets.length > 0) {
-          <div class="grid max-h-[240px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
-            @for (ticket of jiraTickets; track ticket.ticket_id) {
-              <div
-                (click)="onSelectJiraTicket(ticket)"
-                class="flex cursor-pointer flex-col gap-2 rounded-xl border p-3 text-left transition"
-                [ngClass]="
-                  selectedIncident?.jira_ticket?.ticket_id === ticket.ticket_id
-                    ? 'border-indigo-400/70 bg-indigo-950/30'
-                    : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
-                "
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs font-bold text-indigo-300">
-                      {{ ticket.ticket_id }}
+                  <div class="flex shrink-0 items-center gap-1.5">
+                    <span class="rounded bg-sky-400/15 px-2 py-0.5 font-mono text-[11px] text-sky-200 ring-1 ring-sky-400/25">
+                      {{ dev.open_tickets_count ?? 0 }} open
                     </span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="rounded-xl border border-dashed border-sky-300/20 p-4 text-xs text-slate-400">
+              No developers have signed up yet. Share the <code class="text-sky-300">/signup</code> page so developers can register.
+            </div>
+          }
+        </app-collapsible-panel>
+      </div>
+
+      <!-- Manager All-Jira-Tickets Tracker (Muted Lavender) -->
+      <div class="lg:col-span-8">
+        <app-collapsible-panel
+          title="All Jira Tickets Tracker"
+          icon="pi pi-ticket"
+          [badgeText]="jiraTickets.length + ' tickets'"
+          tone="lavender"
+        >
+          @if (jiraTickets.length > 0) {
+            <div class="grid max-h-[240px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
+              @for (ticket of jiraTickets; track ticket.ticket_id) {
+                <div
+                  (click)="onSelectJiraTicket(ticket)"
+                  class="flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3 text-left transition"
+                  [ngClass]="
+                    selectedIncident?.jira_ticket?.ticket_id === ticket.ticket_id
+                      ? 'border-indigo-400/70 bg-indigo-950/35'
+                      : 'border-indigo-300/15 bg-slate-950/60 hover:border-indigo-300/35'
+                  "
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-xs font-bold text-indigo-300">
+                        {{ ticket.ticket_id }}
+                      </span>
+                      <p-tag
+                        [value]="ticket.severity"
+                        [severity]="ticket.severity === 'HIGH' ? 'danger' : 'warn'"
+                      />
+                    </div>
                     <p-tag
-                      [value]="ticket.severity"
-                      [severity]="ticket.severity === 'HIGH' ? 'danger' : 'warn'"
+                      [value]="ticket.status"
+                      [severity]="ticket.status.includes('DONE') ? 'success' : (ticket.status.includes('MANUAL') ? 'danger' : 'warn')"
                     />
                   </div>
-                  <p-tag
-                    [value]="ticket.status"
-                    [severity]="ticket.status.includes('DONE') ? 'success' : (ticket.status.includes('MANUAL') ? 'danger' : 'warn')"
-                  />
-                </div>
 
-                <p class="line-clamp-1 text-xs font-medium text-slate-200">{{ ticket.title }}</p>
+                  <p class="line-clamp-1 text-xs font-medium text-slate-200">{{ ticket.title }}</p>
 
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>
-                    Assigned:
-                    <strong [ngClass]="ticket.assignee_id ? 'text-sky-300' : 'text-amber-300'">
-                      {{ ticket.assignee_name }}
-                    </strong>
-                  </span>
-                </div>
-
-                @if (!ticket.status.includes('DONE') && employees.length > 0) {
-                  <div class="flex items-center gap-1.5 pt-1" (click)="$event.stopPropagation()">
-                    <p-select
-                      [options]="employees"
-                      [(ngModel)]="ticketAssignSelection[ticket.ticket_id]"
-                      optionLabel="full_name"
-                      optionValue="id"
-                      placeholder="Select developer"
-                      appendTo="body"
-                      styleClass="flex-1 text-xs"
-                    />
-                    <p-button
-                      [label]="ticket.assignee_id ? 'Reassign' : 'Assign'"
-                      icon="pi pi-send"
-                      severity="info"
-                      size="small"
-                      [loading]="approving"
-                      [disabled]="!ticketAssignSelection[ticket.ticket_id]"
-                      (onClick)="onInlineAssignTicket(ticket, $event)"
-                    />
+                  <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>
+                      Assigned:
+                      <strong [ngClass]="ticket.assignee_id ? 'text-sky-300' : 'text-amber-300'">
+                        {{ ticket.assignee_name }}
+                      </strong>
+                    </span>
                   </div>
-                }
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="rounded-xl border border-dashed border-slate-800 p-4 text-xs text-slate-400">
-            No Jira tickets raised yet. Medium or High risk failures automatically raise Jira tickets here for you to assign.
-          </div>
-        }
-      </section>
+
+                  @if (!ticket.status.includes('DONE') && employees.length > 0) {
+                    <div class="flex items-center gap-1.5 pt-1" (click)="$event.stopPropagation()">
+                      <p-select
+                        [options]="employees"
+                        [(ngModel)]="ticketAssignSelection[ticket.ticket_id]"
+                        optionLabel="full_name"
+                        optionValue="id"
+                        placeholder="Select developer"
+                        appendTo="body"
+                        styleClass="flex-1 text-xs"
+                      />
+                      <p-button
+                        [label]="ticket.assignee_id ? 'Reassign' : 'Assign'"
+                        icon="pi pi-send"
+                        severity="info"
+                        size="small"
+                        [loading]="approving"
+                        [disabled]="!ticketAssignSelection[ticket.ticket_id]"
+                        (onClick)="onInlineAssignTicket(ticket, $event)"
+                      />
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="rounded-xl border border-dashed border-indigo-300/20 p-4 text-xs text-slate-400">
+              No Jira tickets raised yet. Medium or High risk failures automatically raise Jira tickets here for you to assign.
+            </div>
+          }
+        </app-collapsible-panel>
+      </div>
     </div>
 
-    <!-- 3-Column Command Center Workspace -->
-    <main class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <!-- 3-Column Command Center Workspace (items-start eliminates empty height voids) -->
+    <main class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
       <div class="lg:col-span-4">
         <app-incident-simulator
           [incidents]="incidents"

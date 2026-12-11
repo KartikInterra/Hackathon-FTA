@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Failure-to-Action AI Agent
 
 An autonomous Site Reliability Engineering (SRE) agent that ingests application failures and live terminal error logs, retrieves matching Standard Operating Procedures (SOPs) from **ChromaDB**, diagnoses root cause and blast radius with **Google Gemini (LangChain)**, and routes remediation by risk severity with **Jira ticket assignment**, **Email notifications**, and **role-based Manager / Developer dashboards**.
@@ -97,3 +98,6 @@ Run the backend `pytest` suite (46 unit & API integration tests using isolated t
 cd backend
 .\venv\Scripts\pytest.exe
 ```
+=======
+# Hackathon-FTA
+>>>>>>> fc78917d7957bbd53df8ec8e91336d2f958e9757

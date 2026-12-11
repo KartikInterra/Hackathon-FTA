@@ -20,6 +20,9 @@ import {
 import { AgentService } from '../../core/services/agent.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardStateService } from '../../core/services/dashboard-state.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
+import { CollapsiblePanelComponent } from '../../shared/components/collapsible-panel/collapsible-panel.component';
 import { ActionCenterComponent } from '../command-center/components/action-center/action-center.component';
 import { AgentBrainComponent } from '../command-center/components/agent-brain/agent-brain.component';
 
@@ -32,6 +35,8 @@ import { AgentBrainComponent } from '../command-center/components/agent-brain/ag
     ButtonModule,
     InputTextModule,
     TagModule,
+    BrandLogoComponent,
+    CollapsiblePanelComponent,
     AgentBrainComponent,
     ActionCenterComponent,
   ],
@@ -41,6 +46,7 @@ export class DeveloperWorkspaceComponent implements OnInit {
   private readonly agentService = inject(AgentService);
   private readonly authService = inject(AuthService);
   private readonly dashboardState = inject(DashboardStateService);
+  private readonly notifications = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -56,6 +62,9 @@ export class DeveloperWorkspaceComponent implements OnInit {
   errorMessage: string | null = null;
   searchQuery = '';
 
+  // Maps ticket_id -> jira_ticket.updated_at acknowledged by the developer
+  private acknowledgedTickets: Record<string, string> = {};
+
   get currentUser(): User | null {
     return this.authService.currentUser();
   }
@@ -66,6 +75,10 @@ export class DeveloperWorkspaceComponent implements OnInit {
 
   get pendingApprovalCount(): number {
     return this.incidents.filter((inc) => inc.status === 'AWAITING_APPROVAL').length;
+  }
+
+  get newAssignedCount(): number {
+    return this.incidents.filter((inc) => this.isNewAssignedTicket(inc)).length;
   }
 
   get filteredIncidents(): Incident[] {
@@ -84,6 +97,8 @@ export class DeveloperWorkspaceComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.acknowledgedTickets = this.loadAcknowledgedMap();
+
     const preloaded = this.dashboardState.dashboard();
     if (preloaded) {
       this.applyDashboard(preloaded);
@@ -139,13 +154,46 @@ export class DeveloperWorkspaceComponent implements OnInit {
       });
   }
 
+  isNewAssignedTicket(inc: Incident): boolean {
+    const ticket = inc.jira_ticket;
+    if (!ticket) {
+      return false;
+    }
+    const isActiveAssigned =
+      ticket.status.toUpperCase().includes('ASSIGNED') ||
+      inc.status === 'AWAITING_APPROVAL';
+    if (!isActiveAssigned) {
+      return false;
+    }
+    return this.acknowledgedTickets[ticket.ticket_id] !== ticket.updated_at;
+  }
+
+  acknowledgeTicket(inc: Incident): void {
+    const ticket = inc.jira_ticket;
+    if (!ticket) {
+      return;
+    }
+    if (this.acknowledgedTickets[ticket.ticket_id] !== ticket.updated_at) {
+      this.acknowledgedTickets = {
+        ...this.acknowledgedTickets,
+        [ticket.ticket_id]: ticket.updated_at,
+      };
+      this.saveAcknowledgedMap();
+    }
+  }
+
   onSelectIncident(inc: Incident): void {
     this.selectedIncident = inc;
+    this.acknowledgeTicket(inc);
   }
 
   onApproveAction(event: ApprovalDecisionEvent): void {
     this.acting = true;
     this.errorMessage = null;
+
+    if (this.selectedIncident?.id === event.incidentId) {
+      this.acknowledgeTicket(this.selectedIncident);
+    }
 
     this.agentService
       .approveAction(event.incidentId, event.approved, event.saveToKb)
@@ -153,11 +201,17 @@ export class DeveloperWorkspaceComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.selectedIncident = updated;
+          this.acknowledgeTicket(updated);
+          this.notifications.showSuccess(
+            event.approved ? 'Resolution Approved' : 'Manual Fix Selected',
+            updated.action_result
+          );
           this.loadDeveloperWorkspace(false);
         },
         error: (err) => {
           this.errorMessage =
             err?.error?.detail || 'Failed to submit decision.';
+          this.notifications.showError('Action Failed', this.errorMessage ?? '');
         },
       });
   }
@@ -172,17 +226,34 @@ export class DeveloperWorkspaceComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.selectedIncident = updated;
+          this.acknowledgeTicket(updated);
+          this.notifications.showSuccess(
+            'Jira Closed Manually',
+            updated.action_result
+          );
           this.loadDeveloperWorkspace(false);
         },
         error: (err) => {
           this.errorMessage =
             err?.error?.detail || 'Failed to mark ticket manually resolved.';
+          this.notifications.showError('Resolve Failed', this.errorMessage ?? '');
         },
       });
   }
 
   onLogout(): void {
     this.authService.logout();
+  }
+
+  getTicketCardClasses(inc: Incident): string {
+    const base = 'w-full rounded-xl border p-3 text-left transition-all';
+    if (this.isNewAssignedTicket(inc)) {
+      return `${base} border-rose-400/55 bg-rose-950/20 shadow-[0_0_16px_rgba(244,63,94,0.16)] ring-1 ring-rose-400/35 hover:border-rose-400/80`;
+    }
+    if (this.selectedIncident?.id === inc.id) {
+      return `${base} border-sky-400/65 bg-sky-950/30 ring-1 ring-sky-400/35`;
+    }
+    return `${base} border-indigo-300/15 bg-slate-950/60 hover:border-indigo-300/35`;
   }
 
   getRiskSeverity(risk: string | undefined): 'success' | 'warn' | 'danger' | 'info' {
@@ -230,5 +301,29 @@ export class DeveloperWorkspaceComponent implements OnInit {
         null;
     }
     this.cdr.markForCheck();
+  }
+
+  private getAckStorageKey(): string {
+    return `fta_ack_tickets_${this.currentUser?.id ?? 'anon'}`;
+  }
+
+  private loadAcknowledgedMap(): Record<string, string> {
+    try {
+      const raw = localStorage.getItem(this.getAckStorageKey());
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private saveAcknowledgedMap(): void {
+    try {
+      localStorage.setItem(
+        this.getAckStorageKey(),
+        JSON.stringify(this.acknowledgedTickets)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
   }
 }

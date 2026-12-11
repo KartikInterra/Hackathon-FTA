@@ -1,11 +1,9 @@
-<section class="flex h-full flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl">
-  <div class="flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <i class="pi pi-envelope text-emerald-400"></i>
-      <h2 class="text-base font-semibold text-slate-100">
-        Jira, Email &amp; Action Center
-      </h2>
-    </div>
+<app-collapsible-panel
+  title="Jira, Email & Action Center"
+  icon="pi pi-envelope"
+  tone="green"
+>
+  <div panelActions>
     @if (incident) {
       <p-tag
         [value]="formatStatus(incident.status)"
@@ -15,10 +13,10 @@
   </div>
 
   @if (incident) {
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-3">
       <!-- Execution Result Banner -->
       <div
-        class="rounded-xl border p-4"
+        class="rounded-xl border p-3.5"
         [ngClass]="{
           'border-amber-500/40 bg-amber-950/20': isAwaitingAssignment || isAwaitingApproval,
           'border-emerald-500/35 bg-emerald-950/20': isResolved,
@@ -26,7 +24,7 @@
         }"
       >
         <div
-          class="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider"
+          class="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider"
           [ngClass]="{
             'text-amber-300': isAwaitingAssignment || isAwaitingApproval,
             'text-emerald-300': isResolved,
@@ -48,7 +46,7 @@
 
       <!-- Jira Ticket Panel (Medium & High Risk) -->
       @if (incident.jira_ticket; as jira) {
-        <div class="rounded-xl border border-indigo-500/40 bg-indigo-950/20 p-4">
+        <div class="rounded-xl border border-indigo-400/35 bg-indigo-950/20 p-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="rounded bg-indigo-500/25 px-2 py-0.5 font-mono text-xs font-bold text-indigo-300 ring-1 ring-indigo-500/40">
@@ -63,7 +61,7 @@
 
           <p class="mt-2 text-xs font-medium text-slate-100">{{ jira.title }}</p>
 
-          <div class="mt-2.5 grid grid-cols-1 gap-1.5 rounded-lg bg-slate-950/60 p-3 text-xs">
+          <div class="mt-2 grid grid-cols-1 gap-1.5 rounded-lg bg-slate-950/60 p-2.5 text-xs">
             <div class="flex items-center justify-between">
               <span class="text-slate-400">Assigned Developer:</span>
               <span class="font-semibold" [ngClass]="jira.assignee_id ? 'text-sky-300' : 'text-amber-300'">
@@ -88,7 +86,7 @@
 
           <!-- Manager Developer Assignment -->
           @if (isManager && !isResolved) {
-            <div class="mt-3 border-t border-indigo-500/20 pt-3">
+            <div class="mt-2.5 border-t border-indigo-500/20 pt-2.5">
               <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
                 {{ jira.assignee_id ? 'Reassign Developer' : 'Assign Developer & Send Email' }}
               </label>
@@ -123,7 +121,7 @@
           }
         </div>
       } @else {
-        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs text-slate-400">
+        <div class="rounded-xl border border-emerald-400/20 bg-slate-950/60 p-3 text-xs text-slate-400">
           <i class="pi pi-info-circle mr-1.5 text-emerald-400"></i>
           LOW risk incident was auto-resolved directly by the agent — no Jira ticket required.
         </div>
@@ -132,10 +130,10 @@
       <!-- Decision Controls: Developer gets Approval Request; Manager sees pending status -->
       @if (isAwaitingApproval) {
         @if (!isManager) {
-          <div class="rounded-xl border border-amber-500/50 bg-slate-950/80 p-4 shadow-lg">
+          <div class="rounded-xl border border-amber-500/50 bg-slate-950/80 p-3.5 shadow-lg">
             <div class="flex items-start gap-3">
-              <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
-                <i class="pi pi-exclamation-triangle"></i>
+              <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                <i class="pi pi-exclamation-triangle text-sm"></i>
               </div>
               <div class="flex-1">
                 <h3 class="text-sm font-semibold text-amber-200">
@@ -145,7 +143,7 @@
                   Approve to let the LLM Agent resolve this issue automatically, or Reject to solve it yourself manually.
                 </p>
 
-                <div class="mt-3 flex items-center gap-2">
+                <div class="mt-2.5 flex items-center gap-2">
                   <p-checkbox
                     [(ngModel)]="saveToKb"
                     [binary]="true"
@@ -156,7 +154,7 @@
                   </label>
                 </div>
 
-                <div class="mt-4 flex flex-wrap gap-2.5">
+                <div class="mt-3 flex flex-wrap gap-2">
                   <p-button
                     label="Approve: Let Agent Resolve"
                     icon="pi pi-check"
@@ -179,7 +177,7 @@
             </div>
           </div>
         } @else {
-          <div class="rounded-xl border border-amber-500/40 bg-amber-950/15 p-4 text-xs text-amber-200">
+          <div class="rounded-xl border border-amber-500/40 bg-amber-950/15 p-3.5 text-xs text-amber-200">
             <div class="flex items-center gap-2 font-semibold">
               <i class="pi pi-clock"></i>
               <span>Approval Request Sent to {{ incident.assigned_developer }}</span>
@@ -193,14 +191,14 @@
 
       <!-- Manual Resolution Completion -->
       @if (isRejected) {
-        <div class="rounded-xl border border-rose-500/40 bg-slate-950/80 p-4">
+        <div class="rounded-xl border border-rose-500/40 bg-slate-950/80 p-3.5">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-300">
             Developer Manual Resolution
           </h3>
           <p class="mt-1 text-xs text-slate-400">
             Auto-fix was rejected. Once you fix the issue manually, close the Jira ticket below:
           </p>
-          <div class="mt-3 flex flex-col gap-2">
+          <div class="mt-2.5 flex flex-col gap-2">
             <input
               type="text"
               pInputText
@@ -222,8 +220,8 @@
 
       <!-- GitHub PR Link -->
       @if (incident.github_pr) {
-        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-          <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+          <div class="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
             <i class="pi pi-github"></i>
             <span>GitHub Pull Request</span>
           </div>
@@ -247,23 +245,23 @@
       }
 
       <!-- Email Notification Log -->
-      <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-        <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+        <div class="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
           <i class="pi pi-envelope text-emerald-400"></i>
           <span>Email Notification Sent</span>
         </div>
-        <pre class="whitespace-pre-wrap rounded-lg border border-slate-800/80 bg-black/40 p-3 font-mono text-[11px] leading-relaxed text-slate-200">{{ incident.email_notification || 'No email notification logged.' }}</pre>
+        <pre class="whitespace-pre-wrap rounded-lg border border-slate-800/80 bg-black/40 p-2.5 font-mono text-[11px] leading-relaxed text-slate-200">{{ incident.email_notification || 'No email notification logged.' }}</pre>
       </div>
     </div>
   } @else {
-    <div class="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 p-10 text-center">
-      <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-800/80 text-slate-400">
-        <i class="pi pi-envelope text-xl"></i>
+    <div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-emerald-300/20 bg-slate-950/40 p-6 text-center">
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-300">
+        <i class="pi pi-envelope text-lg"></i>
       </div>
-      <h3 class="mt-3 text-sm font-semibold text-slate-200">Awaiting Incident Context</h3>
+      <h3 class="mt-2.5 text-sm font-semibold text-slate-200">Awaiting Incident Context</h3>
       <p class="mt-1 max-w-sm text-xs text-slate-400">
         Select an incident to inspect its Jira ticket, assign a developer, view Email alerts, and track resolution.
       </p>
     </div>
   }
-</section>
+</app-collapsible-panel>

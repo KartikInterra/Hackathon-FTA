@@ -1,0 +1,66 @@
+<section
+  class="overflow-hidden rounded-2xl border backdrop-blur-sm transition-colors duration-200"
+  [ngClass]="toneStyles.container"
+>
+  <!-- Panel Header (Always Visible) -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3"
+    [ngClass]="[toneStyles.header, collapsed ? 'border-b-transparent' : '']"
+  >
+    <button
+      type="button"
+      class="flex min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 rounded-lg"
+      [attr.aria-expanded]="!collapsed"
+      (click)="toggle()"
+    >
+      <i [class]="icon + ' text-sm shrink-0 ' + toneStyles.icon"></i>
+      <h2 class="truncate text-sm font-semibold text-slate-100 sm:text-[15px]">
+        {{ title }}
+      </h2>
+      @if (badgeText) {
+        <span
+          class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1"
+          [ngClass]="toneStyles.badge"
+        >
+          {{ badgeText }}
+        </span>
+      }
+    </button>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <ng-content select="[panelActions]" />
+      <button
+        type="button"
+        class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 transition hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60"
+        [attr.aria-label]="collapsed ? 'Expand ' + title : 'Collapse ' + title"
+        [attr.aria-expanded]="!collapsed"
+        (click)="toggle()"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          aria-hidden="true"
+          class="h-4 w-4 transition-transform duration-200"
+          [class.-rotate-90]="collapsed"
+        >
+          <path
+            d="M5.25 7.5 10 12.25 14.75 7.5"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Smooth Collapse Body -->
+  <div class="panel-collapse-wrapper" [class.is-collapsed]="collapsed">
+    <div class="panel-collapse-inner">
+      <div class="p-4">
+        <ng-content />
+      </div>
+    </div>
+  </div>
+</section>
