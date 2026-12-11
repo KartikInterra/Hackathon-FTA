@@ -1,0 +1,137 @@
+<header class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl backdrop-blur">
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex items-center gap-3">
+      <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+        <i class="pi pi-shield text-xl"></i>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-xl font-bold tracking-tight text-slate-100">
+            Manager Command Center
+          </h1>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300 ring-1 ring-slate-700">
+            <span
+              class="h-2 w-2 rounded-full"
+              [ngClass]="isCritical ? 'animate-ping bg-rose-400' : 'bg-emerald-400'"
+            ></span>
+            Autonomous Agent
+          </span>
+        </div>
+        <p class="mt-0.5 text-xs text-slate-400">
+          Terminal Metrics + ChromaDB SOP RAG + Jira Ticket Assignment + Email Notifications
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      @if (currentUser) {
+        <div class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-1.5">
+          <i class="pi pi-user text-xs text-slate-400"></i>
+          <div class="text-xs">
+            <span class="font-semibold text-slate-100">{{ currentUser.full_name }}</span>
+            <span class="ml-1.5 text-slate-400">({{ currentUser.email }})</span>
+          </div>
+          <p-tag value="MANAGER" severity="contrast" />
+        </div>
+      }
+
+      <p-tag
+        [value]="metrics?.status || 'HEALTHY'"
+        [severity]="statusSeverity"
+        [icon]="isCritical ? 'pi pi-exclamation-triangle' : 'pi pi-check-circle'"
+      />
+
+      @if (lastSyncedAt) {
+        <span class="hidden font-mono text-[11px] text-slate-400 sm:inline">
+          Synced {{ lastSyncedAt }}
+        </span>
+      }
+
+      <p-button
+        [icon]="loading ? 'pi pi-spinner pi-spin' : 'pi pi-refresh'"
+        [label]="loading ? 'Refreshing...' : 'Refresh'"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        [disabled]="loading"
+        (onClick)="refresh.emit()"
+      />
+
+      <p-button
+        icon="pi pi-sign-out"
+        label="Logout"
+        severity="danger"
+        [outlined]="true"
+        size="small"
+        (onClick)="logout.emit()"
+      />
+    </div>
+  </div>
+
+  <!-- Top KPI Cards -->
+  <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+      <div class="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-slate-400">
+        <span>System Health</span>
+        <i class="pi pi-heart-fill text-xs" [ngClass]="isCritical ? 'text-rose-400' : 'text-emerald-400'"></i>
+      </div>
+      <div class="mt-2">
+        <span
+          class="text-lg font-bold tracking-tight"
+          [ngClass]="isCritical ? 'text-rose-400' : 'text-emerald-400'"
+        >
+          {{ metrics?.status || 'HEALTHY' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+      <div class="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-slate-400">
+        <span>Incidents Resolved</span>
+        <i class="pi pi-check-square text-sky-400"></i>
+      </div>
+      <div class="mt-2 text-2xl font-bold text-slate-100">
+        {{ metrics?.resolved_count ?? 0 }}
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+      <div class="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-slate-400">
+        <span>MTTR Saved</span>
+        <i class="pi pi-clock text-amber-400"></i>
+      </div>
+      <div class="mt-2 text-2xl font-bold text-slate-100">
+        {{ metrics?.mttr_saved_mins ?? 0 }}
+        <span class="text-sm font-normal text-slate-400">mins</span>
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+      <div class="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-slate-400">
+        <span>Revenue Protected</span>
+        <i class="pi pi-indian-rupee text-emerald-400"></i>
+      </div>
+      <div class="mt-2 text-2xl font-bold text-emerald-400">
+        {{ formatInr(metrics?.revenue_protected_inr) }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Terminal Telemetry Strip -->
+  @if (terminalSnapshot) {
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-black/40 px-4 py-2.5 font-mono text-xs text-slate-300">
+      <div class="flex items-center gap-2 text-emerald-400">
+        <i class="pi pi-desktop"></i>
+        <span class="font-semibold">LIVE TERMINAL METRICS</span>
+        <span class="text-slate-500">[{{ terminalSnapshot.timestamp }}]</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <span>CPU: <strong class="text-sky-300">{{ terminalSnapshot.cpu_percent }}%</strong></span>
+        <span>MEM: <strong class="text-amber-300">{{ terminalSnapshot.memory_percent }}%</strong></span>
+        <span>DISK: <strong class="text-slate-200">{{ terminalSnapshot.disk_percent }}%</strong></span>
+        <span>ERR RATE: <strong class="text-rose-300">{{ terminalSnapshot.error_rate_percent }}%</strong></span>
+        <span>CHROMA LOGS: <strong class="text-violet-300">{{ chromaCount }}</strong></span>
+      </div>
+    </div>
+  }
+</header>

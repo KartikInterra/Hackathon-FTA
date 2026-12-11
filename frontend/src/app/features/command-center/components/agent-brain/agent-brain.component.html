@@ -1,0 +1,158 @@
+<section class="flex h-full flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <i class="pi pi-microchip-ai text-violet-400"></i>
+      <h2 class="text-base font-semibold text-slate-100">
+        Agent Brain (ChromaDB + Gemini)
+      </h2>
+    </div>
+    <div class="flex items-center gap-2">
+      @if (incident) {
+        <p-tag
+          [value]="(incident.diagnosis.risk_level || 'UNKNOWN') + ' RISK'"
+          [severity]="getRiskSeverity(incident.diagnosis.risk_level)"
+        />
+      }
+      <button
+        type="button"
+        (click)="showChromaHistory = !showChromaHistory"
+        class="rounded-lg border border-violet-500/40 bg-violet-950/30 px-2.5 py-1 text-[11px] font-medium text-violet-300 transition hover:bg-violet-900/40"
+      >
+        {{ showChromaHistory ? 'View Analysis' : 'ChromaDB Logs (' + chromaLogs.length + ')' }}
+      </button>
+    </div>
+  </div>
+
+  @if (simulating) {
+    <div class="flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-10 text-center">
+      <p-progressspinner ariaLabel="Analyzing incident" strokeWidth="4" />
+      <div>
+        <p class="text-sm font-semibold text-slate-100">
+          AI SRE Agent Analyzing Terminal Metrics &amp; Error...
+        </p>
+        <p class="mt-1 text-xs text-slate-400">
+          Querying ChromaDB SOP embeddings, assigning Jira if Medium/High, and logging incident
+        </p>
+      </div>
+    </div>
+  } @else if (showChromaHistory) {
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between text-xs text-slate-400">
+        <span class="font-semibold uppercase tracking-wider text-violet-300">
+          ChromaDB Logged Incident Embeddings
+        </span>
+        <span>Latest {{ chromaLogs.length }} entries</span>
+      </div>
+
+      <div class="flex max-h-[560px] flex-col gap-2.5 overflow-y-auto pr-1">
+        @for (entry of chromaLogs; track entry.id) {
+          <div class="rounded-xl border border-violet-500/25 bg-slate-950/75 p-3.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-semibold text-violet-300">{{ entry.id }}</span>
+                @if (entry.jira_ticket_id) {
+                  <span class="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] text-indigo-300">
+                    {{ entry.jira_ticket_id }}
+                  </span>
+                }
+              </div>
+              <span class="font-mono text-[11px] text-slate-500">{{ entry.logged_at }}</span>
+            </div>
+            <pre class="mt-2 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-300">{{ entry.document }}</pre>
+          </div>
+        } @empty {
+          <div class="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
+            No ChromaDB incident logs recorded yet. Trigger a simulation or ingest a terminal log.
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (incident) {
+    <div class="flex flex-col gap-3.5">
+      <!-- Raw Error Log + Terminal Snapshot -->
+      <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-4">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold uppercase tracking-wider">Error Log</span>
+            @if (incident.source) {
+              <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                {{ incident.source }}
+              </span>
+            }
+          </div>
+          <span class="font-mono text-slate-500">
+            {{ incident.service }} · #{{ incident.id }} · {{ incident.timestamp }}
+          </span>
+        </div>
+        <pre class="overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/50 p-3 font-mono text-xs text-rose-300">{{ incident.error_log }}</pre>
+
+        @if (incident.terminal_snapshot) {
+          <div class="mt-2.5 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-400">
+            <span>Terminal Snapshot:</span>
+            <span class="text-sky-300">CPU {{ incident.terminal_snapshot.cpu_percent }}%</span>
+            <span class="text-amber-300">MEM {{ incident.terminal_snapshot.memory_percent }}%</span>
+            <span class="text-rose-300">ERR {{ incident.terminal_snapshot.error_rate_percent }}%</span>
+          </div>
+        }
+      </div>
+
+      <!-- ChromaDB Matched SOP -->
+      <div class="rounded-xl border border-violet-500/30 bg-violet-950/20 p-4">
+        <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-violet-300">
+          <i class="pi pi-database"></i>
+          <span>Matched Company SOP (ChromaDB Vector RAG)</span>
+        </div>
+        <pre class="overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-slate-200">{{ incident.matched_sop }}</pre>
+      </div>
+
+      <!-- Blast Radius + Root Cause Grid -->
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div class="rounded-xl border border-amber-500/30 bg-amber-950/15 p-3.5">
+          <div class="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+            <i class="pi pi-chart-line"></i>
+            <span>Blast Radius</span>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-200">
+            {{ incident.diagnosis.blast_radius }}
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-sky-500/30 bg-sky-950/15 p-3.5">
+          <div class="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-300">
+            <i class="pi pi-search"></i>
+            <span>AI Root Cause</span>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-200">
+            {{ incident.diagnosis.root_cause }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Recommended Tool & Summary -->
+      <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Proposed Agent Resolution
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1 font-mono text-xs text-emerald-300 ring-1 ring-slate-700">
+            <i [class]="getToolIcon(incident.diagnosis.recommended_tool)"></i>
+            {{ incident.diagnosis.recommended_tool }}
+          </span>
+        </div>
+        <p class="mt-2 text-xs leading-relaxed text-slate-200">
+          {{ incident.diagnosis.action_summary }}
+        </p>
+      </div>
+    </div>
+  } @else {
+    <div class="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 p-10 text-center">
+      <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-800/80 text-slate-400">
+        <i class="pi pi-microchip-ai text-xl"></i>
+      </div>
+      <h3 class="mt-3 text-sm font-semibold text-slate-200">No Incident Selected</h3>
+      <p class="mt-1 max-w-sm text-xs text-slate-400">
+        Trigger a failure or ingest a terminal error log to inspect ChromaDB SOP embeddings, terminal metrics, and Gemini root cause diagnosis.
+      </p>
+    </div>
+  }
+</section>

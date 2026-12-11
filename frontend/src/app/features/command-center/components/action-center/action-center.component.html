@@ -1,0 +1,269 @@
+<section class="flex h-full flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <i class="pi pi-envelope text-emerald-400"></i>
+      <h2 class="text-base font-semibold text-slate-100">
+        Jira, Email &amp; Action Center
+      </h2>
+    </div>
+    @if (incident) {
+      <p-tag
+        [value]="formatStatus(incident.status)"
+        [severity]="getStatusSeverity(incident.status)"
+      />
+    }
+  </div>
+
+  @if (incident) {
+    <div class="flex flex-col gap-4">
+      <!-- Execution Result Banner -->
+      <div
+        class="rounded-xl border p-4"
+        [ngClass]="{
+          'border-amber-500/40 bg-amber-950/20': isAwaitingAssignment || isAwaitingApproval,
+          'border-emerald-500/35 bg-emerald-950/20': isResolved,
+          'border-rose-500/35 bg-rose-950/20': isRejected
+        }"
+      >
+        <div
+          class="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider"
+          [ngClass]="{
+            'text-amber-300': isAwaitingAssignment || isAwaitingApproval,
+            'text-emerald-300': isResolved,
+            'text-rose-300': isRejected
+          }"
+        >
+          <i
+            class="pi"
+            [ngClass]="{
+              'pi-shield': isAwaitingAssignment || isAwaitingApproval,
+              'pi-check-circle': isResolved,
+              'pi-wrench': isRejected
+            }"
+          ></i>
+          <span>Execution Status</span>
+        </div>
+        <p class="text-xs leading-relaxed text-slate-100">{{ incident.action_result }}</p>
+      </div>
+
+      <!-- Jira Ticket Panel (Medium & High Risk) -->
+      @if (incident.jira_ticket; as jira) {
+        <div class="rounded-xl border border-indigo-500/40 bg-indigo-950/20 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="rounded bg-indigo-500/25 px-2 py-0.5 font-mono text-xs font-bold text-indigo-300 ring-1 ring-indigo-500/40">
+                {{ jira.ticket_id }}
+              </span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">
+                Jira Ticket
+              </span>
+            </div>
+            <p-tag [value]="jira.priority + ' Priority'" severity="warn" />
+          </div>
+
+          <p class="mt-2 text-xs font-medium text-slate-100">{{ jira.title }}</p>
+
+          <div class="mt-2.5 grid grid-cols-1 gap-1.5 rounded-lg bg-slate-950/60 p-3 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Assigned Developer:</span>
+              <span class="font-semibold" [ngClass]="jira.assignee_id ? 'text-sky-300' : 'text-amber-300'">
+                {{ jira.assignee_name }}
+              </span>
+            </div>
+            @if (jira.assignee_email) {
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400">Developer Email:</span>
+                <span class="font-mono text-slate-200">{{ jira.assignee_email }}</span>
+              </div>
+            }
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Jira Status:</span>
+              <span class="font-mono text-slate-200">{{ jira.status }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">SOP Reference:</span>
+              <span class="max-w-[190px] truncate font-mono text-violet-300">{{ jira.sop_reference }}</span>
+            </div>
+          </div>
+
+          <!-- Manager Developer Assignment -->
+          @if (isManager && !isResolved) {
+            <div class="mt-3 border-t border-indigo-500/20 pt-3">
+              <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
+                {{ jira.assignee_id ? 'Reassign Developer' : 'Assign Developer & Send Email' }}
+              </label>
+
+              @if (employees.length > 0) {
+                <div class="flex gap-2">
+                  <p-select
+                    [options]="employees"
+                    [(ngModel)]="selectedAssigneeId"
+                    optionLabel="full_name"
+                    optionValue="id"
+                    placeholder="Select developer"
+                    appendTo="body"
+                    styleClass="flex-1"
+                  />
+                  <p-button
+                    [label]="jira.assignee_id ? 'Reassign' : 'Assign & Email'"
+                    icon="pi pi-send"
+                    severity="info"
+                    size="small"
+                    [loading]="approving"
+                    [disabled]="!selectedAssigneeId"
+                    (onClick)="submitAssign()"
+                  />
+                </div>
+              } @else {
+                <p class="rounded-lg bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
+                  No developer accounts registered yet. Ask a developer to sign up via /signup so you can assign this Jira ticket.
+                </p>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs text-slate-400">
+          <i class="pi pi-info-circle mr-1.5 text-emerald-400"></i>
+          LOW risk incident was auto-resolved directly by the agent — no Jira ticket required.
+        </div>
+      }
+
+      <!-- Decision Controls: Developer gets Approval Request; Manager sees pending status -->
+      @if (isAwaitingApproval) {
+        @if (!isManager) {
+          <div class="rounded-xl border border-amber-500/50 bg-slate-950/80 p-4 shadow-lg">
+            <div class="flex items-start gap-3">
+              <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                <i class="pi pi-exclamation-triangle"></i>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-sm font-semibold text-amber-200">
+                  Approval Request ({{ incident.diagnosis.risk_level }} Risk)
+                </h3>
+                <p class="mt-1 text-xs text-slate-400">
+                  Approve to let the LLM Agent resolve this issue automatically, or Reject to solve it yourself manually.
+                </p>
+
+                <div class="mt-3 flex items-center gap-2">
+                  <p-checkbox
+                    [(ngModel)]="saveToKb"
+                    [binary]="true"
+                    inputId="saveToKbCheckbox"
+                  />
+                  <label for="saveToKbCheckbox" class="cursor-pointer text-xs text-slate-300">
+                    Log approved fix into ChromaDB Knowledge Base
+                  </label>
+                </div>
+
+                <div class="mt-4 flex flex-wrap gap-2.5">
+                  <p-button
+                    label="Approve: Let Agent Resolve"
+                    icon="pi pi-check"
+                    severity="success"
+                    size="small"
+                    [loading]="approving"
+                    (onClick)="submitDecision(true)"
+                  />
+                  <p-button
+                    label="Reject: I'll Fix Manually"
+                    icon="pi pi-times"
+                    severity="danger"
+                    [outlined]="true"
+                    size="small"
+                    [disabled]="approving"
+                    (onClick)="submitDecision(false)"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="rounded-xl border border-amber-500/40 bg-amber-950/15 p-4 text-xs text-amber-200">
+            <div class="flex items-center gap-2 font-semibold">
+              <i class="pi pi-clock"></i>
+              <span>Approval Request Sent to {{ incident.assigned_developer }}</span>
+            </div>
+            <p class="mt-1 text-slate-300">
+              Waiting for the assigned developer to Approve the AI agent resolution or Reject to fix manually in their Developer Dashboard.
+            </p>
+          </div>
+        }
+      }
+
+      <!-- Manual Resolution Completion -->
+      @if (isRejected) {
+        <div class="rounded-xl border border-rose-500/40 bg-slate-950/80 p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-300">
+            Developer Manual Resolution
+          </h3>
+          <p class="mt-1 text-xs text-slate-400">
+            Auto-fix was rejected. Once you fix the issue manually, close the Jira ticket below:
+          </p>
+          <div class="mt-3 flex flex-col gap-2">
+            <input
+              type="text"
+              pInputText
+              [(ngModel)]="manualNotes"
+              placeholder="Describe how you fixed the issue..."
+              class="w-full text-xs"
+            />
+            <p-button
+              label="Mark Manually Resolved &amp; Close Jira"
+              icon="pi pi-check-circle"
+              severity="info"
+              size="small"
+              [loading]="approving"
+              (onClick)="submitManualResolve()"
+            />
+          </div>
+        </div>
+      }
+
+      <!-- GitHub PR Link -->
+      @if (incident.github_pr) {
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <i class="pi pi-github"></i>
+            <span>GitHub Pull Request</span>
+          </div>
+          <p class="break-all font-mono text-xs text-slate-300">
+            {{ incident.github_pr }}
+          </p>
+          @if (extractPrUrl(incident.github_pr); as prUrl) {
+            <div class="mt-2">
+              <a
+                [href]="prUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-sky-300 ring-1 ring-slate-700 transition hover:bg-slate-700"
+              >
+                <i class="pi pi-external-link text-xs"></i>
+                <span>Open Pull Request</span>
+              </a>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Email Notification Log -->
+      <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+        <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <i class="pi pi-envelope text-emerald-400"></i>
+          <span>Email Notification Sent</span>
+        </div>
+        <pre class="whitespace-pre-wrap rounded-lg border border-slate-800/80 bg-black/40 p-3 font-mono text-[11px] leading-relaxed text-slate-200">{{ incident.email_notification || 'No email notification logged.' }}</pre>
+      </div>
+    </div>
+  } @else {
+    <div class="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 p-10 text-center">
+      <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-800/80 text-slate-400">
+        <i class="pi pi-envelope text-xl"></i>
+      </div>
+      <h3 class="mt-3 text-sm font-semibold text-slate-200">Awaiting Incident Context</h3>
+      <p class="mt-1 max-w-sm text-xs text-slate-400">
+        Select an incident to inspect its Jira ticket, assign a developer, view Email alerts, and track resolution.
+      </p>
+    </div>
+  }
+</section>

@@ -1,0 +1,48 @@
+# Environment & Secrets
+.env
+*.env
+!.env.example
+**/.env
+!**/.env.example
+
+# Python / Backend
+backend/venv/
+venv/
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+**/.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime Databases & Vector Store
+backend/failure_agent.db
+backend/chroma_db/
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Angular / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/out-tsc/
+frontend/coverage/
+node_modules/
+dist/
+npm-debug.log*
+yarn-error.log*
+
+# IDE & OS
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+chromadb
+langchain
+langchain-google-genai
+requests
+python-dotenv
+bcrypt
+pytest

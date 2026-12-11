@@ -1,0 +1,205 @@
+<section class="flex h-full flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 shadow-xl">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <i class="pi pi-bolt text-amber-400"></i>
+      <h2 class="text-base font-semibold text-slate-100">
+        Failure Simulator &amp; Terminal Tracker
+      </h2>
+    </div>
+    <span class="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
+      {{ incidents.length }} logged
+    </span>
+  </div>
+
+  <!-- Scenario Dropdown + Trigger -->
+  <div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+    <label class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+      Select Failure Scenario (Low / Medium / High)
+    </label>
+
+    <p-select
+      [options]="scenarios"
+      [(ngModel)]="selectedScenario"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Choose an incident scenario"
+      styleClass="w-full"
+    >
+      <ng-template #item let-option>
+        <div class="flex w-full items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-medium text-slate-100">{{ option.label }}</div>
+            <div class="text-xs text-slate-400">{{ option.service }}</div>
+          </div>
+          <p-tag
+            [value]="option.riskHint"
+            [severity]="getRiskSeverity(option.riskHint)"
+          />
+        </div>
+      </ng-template>
+    </p-select>
+
+    @if (activeScenarioMeta) {
+      <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-900/90 px-3 py-2 text-xs text-slate-300">
+        <span>{{ activeScenarioMeta.description }}</span>
+        <p-tag
+          [value]="activeScenarioMeta.riskHint"
+          [severity]="getRiskSeverity(activeScenarioMeta.riskHint)"
+        />
+      </div>
+    }
+
+    <p-button
+      label="Trigger Failure Simulation"
+      icon="pi pi-play"
+      severity="danger"
+      styleClass="w-full"
+      [loading]="simulating"
+      (onClick)="onSimulate()"
+    />
+  </div>
+
+  <!-- Terminal Log Ingestion -->
+  <div class="space-y-2.5 rounded-xl border border-slate-800 bg-black/50 p-3.5">
+    <div class="flex items-center justify-between text-xs">
+      <span class="flex items-center gap-1.5 font-mono font-semibold text-emerald-400">
+        <i class="pi pi-desktop"></i>
+        <span>TERMINAL ERROR INGEST</span>
+      </span>
+      <div class="flex gap-1.5">
+        <button
+          type="button"
+          class="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700"
+          (click)="useTerminalPreset('orders-postgres-db', 'FATAL: PostgreSQL remaining connection slots are reserved for superuser')"
+        >
+          DB Timeout
+        </button>
+        <button
+          type="button"
+          class="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700"
+          (click)="useTerminalPreset('api-gateway-cache', 'CRITICAL: Redis memory usage at 96%, CacheOverflowException')"
+        >
+          Cache Full
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="terminalService"
+        placeholder="service-name"
+        class="font-mono text-xs sm:col-span-1"
+      />
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="terminalLogLine"
+        placeholder="Paste terminal stderr/error log..."
+        class="font-mono text-xs sm:col-span-2"
+      />
+    </div>
+
+    <p-button
+      label="Ingest Terminal Log &amp; Log to ChromaDB"
+      icon="pi pi-terminal"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      styleClass="w-full"
+      [loading]="simulating"
+      [disabled]="!terminalLogLine.trim()"
+      (onClick)="onIngestTerminal()"
+    />
+  </div>
+
+  <!-- Searchable Incident Feed -->
+  <div class="flex min-h-0 flex-1 flex-col gap-3">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        All Incidents
+      </h3>
+      @if (searchQuery) {
+        <button
+          type="button"
+          class="text-xs text-sky-400 hover:underline"
+          (click)="searchQuery = ''"
+        >
+          Clear
+        </button>
+      }
+    </div>
+
+    <p-iconfield>
+      <p-inputicon styleClass="pi pi-search" />
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="searchQuery"
+        placeholder="Search service, Jira ID, developer, risk..."
+        class="w-full"
+      />
+    </p-iconfield>
+
+    <div class="flex max-h-[340px] flex-col gap-2.5 overflow-y-auto pr-1">
+      @for (inc of filteredIncidents; track inc.id) {
+        <button
+          type="button"
+          (click)="selectIncident.emit(inc)"
+          class="w-full rounded-xl border p-3.5 text-left transition-all"
+          [ngClass]="
+            selectedIncident?.id === inc.id
+              ? 'border-sky-500/70 bg-sky-950/30 ring-1 ring-sky-500/40'
+              : 'border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-900/80'
+          "
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs text-slate-400">#{{ inc.id }}</span>
+              <span class="text-sm font-semibold text-slate-100">{{ inc.service }}</span>
+            </div>
+            <span class="font-mono text-xs text-slate-500">{{ inc.timestamp }}</span>
+          </div>
+
+          <p class="mt-1.5 line-clamp-2 font-mono text-xs text-slate-300">
+            {{ inc.error_log }}
+          </p>
+
+          <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <p-tag
+              [value]="(inc.diagnosis.risk_level || 'UNKNOWN') + ' RISK'"
+              [severity]="getRiskSeverity(inc.diagnosis.risk_level)"
+            />
+            <p-tag
+              [value]="formatStatus(inc.status)"
+              [severity]="getStatusSeverity(inc.status)"
+            />
+            @if (inc.jira_ticket) {
+              <span class="rounded bg-indigo-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+                {{ inc.jira_ticket.ticket_id }}
+              </span>
+            }
+          </div>
+
+          @if (inc.jira_ticket) {
+            <div class="mt-1.5 text-[11px] text-slate-400">
+              Developer:
+              <span class="font-medium" [ngClass]="inc.assigned_developer ? 'text-sky-300' : 'text-amber-300'">
+                {{ inc.assigned_developer || 'Unassigned (Needs Manager)' }}
+              </span>
+            </div>
+          }
+        </button>
+      } @empty {
+        <div class="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
+          @if (incidents.length === 0) {
+            No incidents yet. Trigger a scenario or ingest a terminal log above.
+          } @else {
+            No incidents match "{{ searchQuery }}".
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
