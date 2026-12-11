@@ -1,11 +1,17 @@
-# Environment & Secrets
+# ==============================================================================
+# Failure-to-Action AI Agent — Root .gitignore
+# ==============================================================================
+
+# --- Environment & Secrets ---
 .env
 *.env
+*.env.*
 !.env.example
 **/.env
+**/.env.*
 !**/.env.example
 
-# Python / Backend
+# --- Backend: Python, Virtualenv & Tests ---
 backend/venv/
 venv/
 .venv/
@@ -13,19 +19,19 @@ __pycache__/
 **/__pycache__/
 *.py[cod]
 *$py.class
-.pytest_cache/
+backend/.pytest_cache/
 **/.pytest_cache/
 .coverage
 htmlcov/
 
-# Runtime Databases & Vector Store
+# --- Backend: Local Databases & ChromaDB Vector Store ---
 backend/failure_agent.db
 backend/chroma_db/
 *.db
 *.sqlite
 *.sqlite3
 
-# Node / Angular / Frontend
+# --- Frontend: Angular, Node & Build Output ---
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
@@ -35,8 +41,9 @@ node_modules/
 dist/
 npm-debug.log*
 yarn-error.log*
+*.tsbuildinfo
 
-# IDE & OS
+# --- IDE & OS ---
 .idea/
 .vscode/*
 !.vscode/settings.json
